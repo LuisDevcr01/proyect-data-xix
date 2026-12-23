@@ -1,351 +1,178 @@
-const API = "https://proyect-data-xix-api.onrender.com";
+const API_URL = "https://proyect-data-xix-api.onrender.com";
+const YEAR_MIN = 2000;
+const YEAR_MAX = 2025;
+const dataset = document.body.dataset.dataset || "pib";
+const isHomicides = dataset === "homicidios";
+const countriesEndpoint = isHomicides ? "/api/homicidios/paises" : "/api/paises";
+const dataEndpoint = isHomicides ? "/api/homicidios/pais/años" : "/api/pais/años";
 
-const inputPais = document.getElementById("pais");
-const sugerenciasPais = document.getElementById("sugerenciasPais");
-const botonConsultar = document.getElementById("consultar");
-const resultado = document.getElementById("resultado");
-const cuerpoTabla = document.getElementById("cuerpoTabla");
+const elements = {
+    country: document.getElementById("pais"),
+    suggestions: document.getElementById("sugerenciasPais"),
+    yearStart: document.getElementById("añoInicio"),
+    yearEnd: document.getElementById("añoFin"),
+    submit: document.getElementById("consultar"),
+    form: document.getElementById("formularioConsulta"),
+    message: document.getElementById("resultado"),
+    tableBody: document.getElementById("cuerpoTabla"),
+    chartCanvas: document.getElementById("grafico"),
+};
 
-let paises = [];
-let grafico;
+let countries = [];
+let chart;
 
-
-// Obtener los países desde la API
-async function cargarPaises() {
-    try {
-        const respuesta = await fetch(`${API}/api/paises`);
-
-        if (!respuesta.ok) {
-            throw new Error("No se pudieron cargar los países.");
-        }
-
-        paises = await respuesta.json();
-
-    } catch (error) {
-        console.error("Error al cargar los países:", error);
-        resultado.textContent =
-            "No se pudieron cargar los países. Verifique que el servidor esté funcionando.";
-    }
+function normalize(value) {
+    return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
 }
 
-// --------------------------------------------------
-// NORMALIZAR TEXTO
-// Permite ignorar mayúsculas y acentos
-// --------------------------------------------------
-
-function normalizar(texto) {
-
-    return texto
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+function setMessage(message, state = "") {
+    elements.message.textContent = message;
+    elements.message.dataset.state = state;
 }
 
+function clearResults() {
+    elements.tableBody.replaceChildren();
+    chart?.destroy();
+    chart = undefined;
+}
 
-// --------------------------------------------------
-// MOSTRAR PAÍSES
-// --------------------------------------------------
-
-function mostrarPaises(lista) {
-
-    sugerenciasPais.innerHTML = "";
-
-    lista.forEach(pais => {
-
-        const opcion = document.createElement("button");
-
-        opcion.type = "button";
-        opcion.textContent = pais;
-
-        opcion.addEventListener("click", () => {
-
-            inputPais.value = pais;
-
-            sugerenciasPais.innerHTML = "";
+function showSuggestions(items) {
+    elements.suggestions.replaceChildren();
+    for (const country of items) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = country;
+        option.addEventListener("click", () => {
+            elements.country.value = country;
+            elements.suggestions.replaceChildren();
         });
-
-        sugerenciasPais.appendChild(opcion);
-    });
+        elements.suggestions.append(option);
+    }
 }
 
+function filterCountries() {
+    const query = normalize(elements.country.value.trim());
+    showSuggestions(countries.filter((country) => normalize(country).includes(query)));
+}
 
-// --------------------------------------------------
-// AL HACER CLICK EN EL CAMPO
-// MOSTRAR TODOS LOS PAÍSES
-// --------------------------------------------------
+async function fetchJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`La solicitud falló (${response.status}).`);
+    return response.json();
+}
 
-inputPais.addEventListener("focus", () => {
-
-    const texto = normalizar(inputPais.value.trim());
-
-    // Si el campo está vacío, mostrar todos
-    if (texto === "") {
-
-        mostrarPaises(paises);
-
-    } else {
-
-        // Si ya hay texto, mostrar las coincidencias
-        const coincidencias = paises.filter(pais =>
-            normalizar(pais).includes(texto)
-        );
-
-        mostrarPaises(coincidencias);
-    }
-});
-
-
-// --------------------------------------------------
-// FILTRAR MIENTRAS SE ESCRIBE
-// --------------------------------------------------
-
-inputPais.addEventListener("input", () => {
-
-    const texto = normalizar(inputPais.value.trim());
-
-    // Si se borró todo, mostrar nuevamente todos
-    if (texto === "") {
-
-        mostrarPaises(paises);
-
-        return;
-    }
-
-    // Buscar coincidencias
-    const coincidencias = paises.filter(pais =>
-        normalizar(pais).includes(texto)
-    );
-
-    mostrarPaises(coincidencias);
-});
-
-
-// --------------------------------------------------
-// OCULTAR LA LISTA AL HACER CLICK AFUERA
-// --------------------------------------------------
-
-document.addEventListener("click", (evento) => {
-
-    if (!evento.target.closest(".buscador-pais")) {
-
-        sugerenciasPais.innerHTML = "";
-    }
-});
-
-
-// Consultar los datos
-async function consultarDatos() {
-
-    const textoPais = inputPais.value.trim();
-
-    // Buscar el país real dentro de la lista
-    const pais = paises.find(p =>
-        normalizar(p) === normalizar(textoPais)
-    );
-
-    if (!pais) {
-
-        resultado.textContent = "Seleccione un país válido.";
-
-        return;
-    }
-
-    const añoInicio = document.getElementById("añoInicio").value;
-    const añoFin = document.getElementById("añoFin").value;
-    
-    const inicio = Number(añoInicio);
-    const fin = Number(añoFin);
-
-    if (
-        añoInicio === "" ||
-        añoFin === "" ||
-        !Number.isInteger(inicio) ||
-        !Number.isInteger(fin) ||
-        inicio < 2000 ||
-        inicio > 2025 ||
-        fin < 2000 ||
-        fin > 2025 ||
-        inicio > fin
-    ) {
-        resultado.textContent =
-            "Ingrese años válidos entre 2000 y 2025.";
-
-        return;
-    }
-
-    const url =
-        `${API}/api/pais/años` +
-        `?pais=${encodeURIComponent(pais)}` +
-        `&año_inicio=${añoInicio}` +
-        `&año_fin=${añoFin}`;
-
-
-    let datos;
-
+async function loadCountries() {
     try {
-        const respuesta = await fetch(url);
-
-        if (!respuesta.ok) {
-            throw new Error("Error al consultar los datos.");
-        }
-
-        datos = await respuesta.json();
-
+        countries = await fetchJson(`${API_URL}${countriesEndpoint}`);
+        if (!Array.isArray(countries)) throw new Error("La respuesta de países no es válida.");
     } catch (error) {
-        console.error("Error al consultar la API:", error);
+        console.error("No se pudieron cargar los países:", error);
+        setMessage("No se pudieron cargar los países. Verifique la conexión con el servidor.", "error");
+    }
+}
 
-        resultado.textContent =
-            "No se pudieron consultar los datos. Verifique la conexión con el servidor.";
-
-        cuerpoTabla.innerHTML = "";
-
-        if (grafico) {
-            grafico.destroy();
-            grafico = null;
+function renderTable(records) {
+    const numberFormat = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 1 });
+    const rows = records.map((record) => {
+        const row = document.createElement("tr");
+        for (const value of [record.pais, record.año, record.indicador, numberFormat.format(record.valor)]) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
         }
-
-        return;
-    }
-
-    if (datos.length === 0) {
-        resultado.textContent =
-            "No se encontraron datos para el país y el período seleccionados.";
-
-        cuerpoTabla.innerHTML = "";
-
-        if (grafico) {
-            grafico.destroy();
-            grafico = null;
-        }
-
-        return;
-    }
-
-    console.log(datos);
-
-
-    // Mostrar cantidad de registros
-    resultado.textContent =
-        `Se encontraron ${datos.length} registros.`;
-
-
-    // Limpiar tabla
-    cuerpoTabla.innerHTML = "";
-
-    const formatoNumero = new Intl.NumberFormat("es-CR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1
+        return row;
     });
+    elements.tableBody.replaceChildren(...rows);
+}
 
-    // Crear filas
-    datos.forEach(registro => {
-
-        const fila = document.createElement("tr");
-
-        fila.innerHTML = `
-            <td>${registro.pais}</td>
-            <td>${registro.año}</td>
-            <td>${registro.indicador}</td>
-            <td>${formatoNumero.format(registro.valor)}</td>
-        `;
-
-        cuerpoTabla.appendChild(fila);
-    });
-
-
-    // --------------------------------------------------
-    // GRÁFICO
-    // --------------------------------------------------
-
-    const años = datos.map(registro => registro.año);
-    const valores = datos.map(registro => registro.valor);
-
-
-    if (grafico) {
-
-        grafico.destroy();
-    }
-
-
-    const contexto = document.getElementById("grafico");
-
-
-    grafico = new Chart(contexto, {
-
+function renderChart(records, country) {
+    chart?.destroy();
+    chart = new Chart(elements.chartCanvas, {
         type: "line",
-
         data: {
-
-            labels: años,
-
+            labels: records.map(({ año }) => año),
             datasets: [{
-
-                label: `PIB per capita de ${pais}`,
-
-                data: valores
-            }]
+                label: `${records[0].indicador} de ${country}`,
+                data: records.map(({ valor }) => valor),
+                borderColor: "#2764a5",
+                backgroundColor: "rgba(39, 100, 165, 0.12)",
+                tension: 0.2,
+                fill: true,
+            }],
         },
-
         options: {
             responsive: true,
-            maintainAspectRatio: true,
-
             plugins: {
-                title: {
-                    display: true,
-                    text: `Evolución del PIB per cápita de ${pais}`,
-                    font: {
-                        size: 18
-                    },
-                    padding: 20
-                },
-
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return "PIB per cápita: " +
-                                new Intl.NumberFormat("es-CR", {
-                                    style: "decimal",
-                                    maximumFractionDigits: 1
-                                }).format(context.parsed.y);
-                        }
-                    }
-                }
+                title: { display: true, text: `Evolución de ${records[0].indicador} de ${country}` },
             },
-
             scales: {
-                x: {
-                    title: {
-                        display: true,
-                        text: "Año"
-                    }
-                },
-
+                x: { title: { display: true, text: "Año" } },
                 y: {
                     beginAtZero: false,
-                    title: {
-                        display: true,
-                        text: "PIB per cápita"
-                    },
-
+                    title: { display: true, text: records[0].indicador },
                     ticks: {
-                        callback: function(valor) {
-                            return new Intl.NumberFormat("es-CR", {
-                                notation: "compact",
-                                maximumFractionDigits: 1
-                            }).format(valor);
-                        }
-                    }
-                }
-            }
-        }
+                        callback: (value) => new Intl.NumberFormat("es-CR", {
+                            notation: "compact", maximumFractionDigits: 1,
+                        }).format(value),
+                    },
+                },
+            },
+        },
     });
 }
 
+async function consultData() {
+    const country = countries.find((item) => normalize(item) === normalize(elements.country.value.trim()));
+    if (!country) {
+        clearResults();
+        setMessage("Seleccione un país de la lista.", "error");
+        return;
+    }
 
-// Eventos
-botonConsultar.addEventListener("click", consultarDatos);
+    const start = Number(elements.yearStart.value);
+    const end = Number(elements.yearEnd.value);
+    if (!elements.yearStart.value || !elements.yearEnd.value
+        || !Number.isInteger(start) || !Number.isInteger(end)
+        || start < YEAR_MIN || start > YEAR_MAX
+        || end < YEAR_MIN || end > YEAR_MAX || start > end) {
+        clearResults();
+        setMessage(`Ingrese años válidos entre ${YEAR_MIN} y ${YEAR_MAX}.`, "error");
+        return;
+    }
 
+    const params = new URLSearchParams({ pais: country, año_inicio: String(start), año_fin: String(end) });
+    elements.submit.disabled = true;
+    setMessage("Consultando datos…", "loading");
+    try {
+        const records = await fetchJson(`${API_URL}${dataEndpoint}?${params}`);
+        clearResults();
+        if (!records.length) {
+            setMessage("No se encontraron datos para el país y el período seleccionados.");
+            return;
+        }
+        renderTable(records);
+        renderChart(records, country);
+        setMessage(`Se encontraron ${records.length} registros.`, "success");
+    } catch (error) {
+        console.error("Error al consultar los datos:", error);
+        clearResults();
+        setMessage("No se pudieron consultar los datos. Verifique la conexión con el servidor.", "error");
+    } finally {
+        elements.submit.disabled = false;
+    }
+}
 
-// Cargar países al abrir la página
-cargarPaises();
+elements.country.addEventListener("focus", filterCountries);
+elements.country.addEventListener("input", filterCountries);
+elements.form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    consultData();
+});
+document.addEventListener("click", (event) => {
+    if (!event.target.closest(".buscador-pais")) elements.suggestions.replaceChildren();
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") elements.suggestions.replaceChildren();
+});
+
+loadCountries();

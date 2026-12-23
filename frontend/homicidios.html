@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Consulte la tasa de homicidios por cada 100.000 habitantes por país y año.">
+    <title>Homicidios por cada 100.000 habitantes</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-dataset="homicidios">
+    <main class="contenedor">
+        <header class="encabezado">
+            <h1>Homicidios por cada 100.000 habitantes</h1>
+            <p class="descripcion">Consulte la evolución de la tasa de homicidios por país y período.</p>
+            <a class="boton-navegacion" href="index.html">Volver a PIB per cápita</a>
+        </header>
+
+        <section class="panel" aria-labelledby="titulo-consulta">
+            <h2 id="titulo-consulta">Consultar datos</h2>
+            <form id="formularioConsulta" class="controles">
+                <div class="campo campo-pais">
+                    <label for="pais">País</label>
+                    <div class="buscador-pais">
+                        <input type="text" id="pais" placeholder="Seleccionar país" autocomplete="off"
+                            aria-autocomplete="list" aria-controls="sugerenciasPais">
+                        <div id="sugerenciasPais" role="listbox" aria-label="Países disponibles"></div>
+                    </div>
+                </div>
+                <div class="campo">
+                    <label for="añoInicio">Año inicial</label>
+                    <input type="number" id="añoInicio" value="2000" min="2000" max="2025" required>
+                </div>
+                <div class="campo">
+                    <label for="añoFin">Año final</label>
+                    <input type="number" id="añoFin" value="2025" min="2000" max="2025" required>
+                </div>
+                <div class="campo boton-campo">
+                    <button id="consultar" type="submit">Consultar</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="resultados" aria-label="Resultados de la consulta">
+            <p id="resultado" role="status" aria-live="polite"></p>
+            <div class="grafico-contenedor">
+                <canvas id="grafico" role="img" aria-label="Gráfico de homicidios por cada 100.000 habitantes"></canvas>
+            </div>
+            <div class="tabla-contenedor">
+                <table id="tablaDatos">
+                    <caption class="visualmente-oculto">Tasa de homicidios por cada 100.000 habitantes</caption>
+                    <thead>
+                        <tr><th scope="col">País</th><th scope="col">Año</th><th scope="col">Indicador</th><th scope="col">Valor</th></tr>
+                    </thead>
+                    <tbody id="cuerpoTabla"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

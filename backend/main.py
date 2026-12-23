@@ -1,56 +1,75 @@
-import pandas as pd
-from fastapi import FastAPI
-from pathlib import Path
+"""API para consultar indicadores económicos por país y período."""
+
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-BASE_DIR = Path(__file__).resolve().parent
-RUTA_CSV = BASE_DIR.parent / "data" / "datos_economicos.csv"
+try:
+    from .database import (
+        get_countries,
+        get_country_data,
+        get_homicide_countries,
+        get_homicide_data,
+    )
+except ImportError:  # Permite ejecutar `uvicorn main:app` desde backend.
+    from database import (
+        get_countries,
+        get_country_data,
+        get_homicide_countries,
+        get_homicide_data,
+    )
 
-# Leer los datos
-datos = pd.read_csv(
-    RUTA_CSV,
-    skiprows=1,
-    sep="\t",
-    names=["pais", "año", "indicador", "valor"]
-)
-
-# Crear la aplicación
-app = FastAPI()
-
+app = FastAPI(title="API de datos económicos", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["*"],
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
 
-# Página principal de prueba
+
 @app.get("/")
-def inicio():
+def health_check() -> dict[str, str]:
     return {"mensaje": "API de datos económicos funcionando"}
 
 
-# Obtener todos los países
 @app.get("/api/paises")
-def obtener_paises():
-    paises = datos["pais"].unique().tolist()
-    return paises
+def countries() -> list[str]:
+    return get_countries()
 
-# Obtener los datos de un país por rango de años
+
 @app.get("/api/pais/años")
-def obtener_datos_por_años(pais: str, año_inicio: int, año_fin: int):
+def country_data_by_years(
+    pais: str,
+    año_inicio: int = Query(ge=0),
+    año_fin: int = Query(ge=0),
+) -> list[dict]:
+    if año_inicio > año_fin:
+        raise HTTPException(status_code=422, detail="El año inicial no puede superar el año final.")
+    if pais not in get_countries():
+        raise HTTPException(status_code=404, detail="País no encontrado.")
+    return get_country_data(pais, año_inicio, año_fin)
 
-    resultado = datos[
-        (datos["pais"] == pais) &
-        (datos["año"] >= año_inicio) &
-        (datos["año"] <= año_fin)
-    ]
 
-    return resultado.to_dict(orient="records")
-
-# Obtener los datos de un país
 @app.get("/api/pais/{pais}")
-def obtener_datos_pais(pais: str):
-    resultado = datos[datos["pais"] == pais]
+def country_data(pais: str) -> list[dict]:
+    if pais not in get_countries():
+        raise HTTPException(status_code=404, detail="País no encontrado.")
+    return get_country_data(pais)
 
-    return resultado.to_dict(orient="records")
+
+@app.get("/api/homicidios/paises")
+def homicide_countries() -> list[str]:
+    return get_homicide_countries()
+
+
+@app.get("/api/homicidios/pais/años")
+def homicide_data_by_years(
+    pais: str,
+    año_inicio: int = Query(ge=0),
+    año_fin: int = Query(ge=0),
+) -> list[dict]:
+    if año_inicio > año_fin:
+        raise HTTPException(status_code=422, detail="El año inicial no puede superar el año final.")
+    if pais not in get_homicide_countries():
+        raise HTTPException(status_code=404, detail="País no encontrado en los datos de homicidios.")
+    return get_homicide_data(pais, año_inicio, año_fin)
