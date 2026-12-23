@@ -8,7 +8,6 @@ const datasetEndpoints = {
     "pib-nominal": { countries: "/api/pib-nominal/paises", data: "/api/pib-nominal/pais/años" },
 };
 const endpoints = datasetEndpoints[dataset] || datasetEndpoints.pib;
-const isNominalGdp = dataset === "pib-nominal";
 
 const elements = {
     country: document.getElementById("pais"),
@@ -93,9 +92,7 @@ function renderTable(records) {
         const direction = sortDirection === "ascending" ? 1 : -1;
         sortedRecords.sort((first, second) => direction * (first[sortColumn] - second[sortColumn]));
     }
-    const numberFormat = isNominalGdp
-        ? new Intl.NumberFormat("es-CR", { style: "currency", currency: "USD", maximumFractionDigits: 2 })
-        : new Intl.NumberFormat("es-CR", { maximumFractionDigits: 2 });
+    const numberFormat = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 2 });
     const rows = sortedRecords.map((record) => {
         const row = document.createElement("tr");
         for (const value of [record.pais, record.año, record.indicador, numberFormat.format(record.valor)]) {
