@@ -9,6 +9,8 @@ try:
         get_country_data,
         get_homicide_countries,
         get_homicide_data,
+        get_nominal_gdp_countries,
+        get_nominal_gdp_data,
     )
 except ImportError:  # Permite ejecutar `uvicorn main:app` desde backend.
     from database import (
@@ -16,6 +18,8 @@ except ImportError:  # Permite ejecutar `uvicorn main:app` desde backend.
         get_country_data,
         get_homicide_countries,
         get_homicide_data,
+        get_nominal_gdp_countries,
+        get_nominal_gdp_data,
     )
 
 app = FastAPI(title="API de datos económicos", version="1.0.0")
@@ -73,3 +77,21 @@ def homicide_data_by_years(
     if pais not in get_homicide_countries():
         raise HTTPException(status_code=404, detail="País no encontrado en los datos de homicidios.")
     return get_homicide_data(pais, año_inicio, año_fin)
+
+
+@app.get("/api/pib-nominal/paises")
+def nominal_gdp_countries() -> list[str]:
+    return get_nominal_gdp_countries()
+
+
+@app.get("/api/pib-nominal/pais/años")
+def nominal_gdp_data_by_years(
+    pais: str,
+    año_inicio: int = Query(ge=0),
+    año_fin: int = Query(ge=0),
+) -> list[dict]:
+    if año_inicio > año_fin:
+        raise HTTPException(status_code=422, detail="El año inicial no puede superar el año final.")
+    if pais not in get_nominal_gdp_countries():
+        raise HTTPException(status_code=404, detail="País no encontrado en los datos de PIB nominal.")
+    return get_nominal_gdp_data(pais, año_inicio, año_fin)

@@ -6,6 +6,7 @@ import pandas as pd
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "datos_economicos.csv"
 HOMICIDES_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "homicidios_cienmil.csv"
+NOMINAL_GDP_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "pib_nominal.csv"
 COLUMNS = ["pais", "año", "indicador", "valor"]
 
 
@@ -25,6 +26,7 @@ def load_data(path: Path = DATA_PATH) -> pd.DataFrame:
 
 DATA = load_data()
 HOMICIDES_DATA = load_data(HOMICIDES_DATA_PATH)
+NOMINAL_GDP_DATA = load_data(NOMINAL_GDP_DATA_PATH)
 
 
 def get_countries() -> list[str]:
@@ -48,5 +50,17 @@ def get_homicide_data(country: str, year_start: int, year_end: int) -> list[dict
     result = HOMICIDES_DATA.loc[
         HOMICIDES_DATA["pais"].eq(country)
         & HOMICIDES_DATA["año"].between(year_start, year_end)
+    ]
+    return result.to_dict(orient="records")
+
+
+def get_nominal_gdp_countries() -> list[str]:
+    return sorted(NOMINAL_GDP_DATA["pais"].dropna().unique().tolist())
+
+
+def get_nominal_gdp_data(country: str, year_start: int, year_end: int) -> list[dict]:
+    result = NOMINAL_GDP_DATA.loc[
+        NOMINAL_GDP_DATA["pais"].eq(country)
+        & NOMINAL_GDP_DATA["año"].between(year_start, year_end)
     ]
     return result.to_dict(orient="records")

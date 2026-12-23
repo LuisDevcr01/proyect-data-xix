@@ -8,11 +8,18 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body data-dataset="pib">
+    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activar modo noche" aria-pressed="false" title="Activar modo noche">
+        <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+        <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"></path></svg>
+    </button>
     <main class="contenedor">
         <header class="encabezado">
             <h1>PIB per cápita en el siglo XXI</h1>
             <p class="descripcion">Consulte la evolución del PIB per cápita de diferentes países.</p>
-            <a class="boton-navegacion" href="homicidios.html">Consultar homicidios por cada 100.000 habitantes</a>
+            <nav class="navegacion-secciones" aria-label="Otras secciones">
+                <a class="boton-navegacion" href="homicidios.html">Homicidios por cada 100.000 habitantes</a>
+                <a class="boton-navegacion" href="pib-nominal.html">PIB nominal</a>
+            </nav>
         </header>
 
         <section class="panel" aria-labelledby="titulo-consulta">
@@ -49,7 +56,12 @@
                 <table id="tablaDatos">
                     <caption class="visualmente-oculto">Datos del PIB per cápita</caption>
                     <thead>
-                        <tr><th scope="col">País</th><th scope="col">Año</th><th scope="col">Indicador</th><th scope="col">Valor</th></tr>
+                        <tr>
+                            <th scope="col">País</th>
+                            <th scope="col" data-sort-column="año" aria-sort="none"><button class="ordenar-columna" type="button" data-sort="año" aria-label="Ordenar por año">Año <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                            <th scope="col">Indicador</th>
+                            <th scope="col" data-sort-column="valor" aria-sort="none"><button class="ordenar-columna" type="button" data-sort="valor" aria-label="Ordenar por valor">Valor <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                        </tr>
                     </thead>
                     <tbody id="cuerpoTabla"></tbody>
                 </table>

@@ -2,9 +2,13 @@ const API_URL = "https://proyect-data-xix-api.onrender.com";
 const YEAR_MIN = 2000;
 const YEAR_MAX = 2025;
 const dataset = document.body.dataset.dataset || "pib";
-const isHomicides = dataset === "homicidios";
-const countriesEndpoint = isHomicides ? "/api/homicidios/paises" : "/api/paises";
-const dataEndpoint = isHomicides ? "/api/homicidios/pais/años" : "/api/pais/años";
+const datasetEndpoints = {
+    pib: { countries: "/api/paises", data: "/api/pais/años" },
+    homicidios: { countries: "/api/homicidios/paises", data: "/api/homicidios/pais/años" },
+    "pib-nominal": { countries: "/api/pib-nominal/paises", data: "/api/pib-nominal/pais/años" },
+};
+const endpoints = datasetEndpoints[dataset] || datasetEndpoints.pib;
+const isNominalGdp = dataset === "pib-nominal";
 
 const elements = {
     country: document.getElementById("pais"),
@@ -16,10 +20,16 @@ const elements = {
     message: document.getElementById("resultado"),
     tableBody: document.getElementById("cuerpoTabla"),
     chartCanvas: document.getElementById("grafico"),
+    themeToggle: document.getElementById("themeToggle"),
 };
 
 let countries = [];
 let chart;
+let chartRecords = [];
+let chartCountry = "";
+let currentRecords = [];
+let sortColumn = null;
+let sortDirection = "ascending";
 
 function normalize(value) {
     return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
@@ -34,6 +44,11 @@ function clearResults() {
     elements.tableBody.replaceChildren();
     chart?.destroy();
     chart = undefined;
+    chartRecords = [];
+    chartCountry = "";
+    currentRecords = [];
+    sortColumn = null;
+    updateSortIndicators();
 }
 
 function showSuggestions(items) {
@@ -63,7 +78,7 @@ async function fetchJson(url) {
 
 async function loadCountries() {
     try {
-        countries = await fetchJson(`${API_URL}${countriesEndpoint}`);
+        countries = await fetchJson(`${API_URL}${endpoints.countries}`);
         if (!Array.isArray(countries)) throw new Error("La respuesta de países no es válida.");
     } catch (error) {
         console.error("No se pudieron cargar los países:", error);
@@ -72,8 +87,16 @@ async function loadCountries() {
 }
 
 function renderTable(records) {
-    const numberFormat = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 1 });
-    const rows = records.map((record) => {
+    currentRecords = [...records];
+    const sortedRecords = [...currentRecords];
+    if (sortColumn) {
+        const direction = sortDirection === "ascending" ? 1 : -1;
+        sortedRecords.sort((first, second) => direction * (first[sortColumn] - second[sortColumn]));
+    }
+    const numberFormat = isNominalGdp
+        ? new Intl.NumberFormat("es-CR", { style: "currency", currency: "USD", maximumFractionDigits: 2 })
+        : new Intl.NumberFormat("es-CR", { maximumFractionDigits: 2 });
+    const rows = sortedRecords.map((record) => {
         const row = document.createElement("tr");
         for (const value of [record.pais, record.año, record.indicador, numberFormat.format(record.valor)]) {
             const cell = document.createElement("td");
@@ -83,10 +106,38 @@ function renderTable(records) {
         return row;
     });
     elements.tableBody.replaceChildren(...rows);
+    updateSortIndicators();
+}
+
+function updateSortIndicators() {
+    document.querySelectorAll("[data-sort-column]").forEach((header) => {
+        const column = header.dataset.sortColumn;
+        const isActive = column === sortColumn;
+        header.setAttribute("aria-sort", isActive ? sortDirection : "none");
+        const button = header.querySelector(".ordenar-columna");
+        const arrow = button.querySelector(".sort-arrow");
+        arrow.textContent = isActive ? (sortDirection === "ascending" ? "↑" : "↓") : "↕";
+        button.setAttribute("aria-label", `Ordenar por ${column === "año" ? "año" : "valor"}${isActive ? `, actualmente ${sortDirection === "ascending" ? "ascendente" : "descendente"}` : ""}`);
+    });
+}
+
+function sortTable(column) {
+    if (sortColumn === column) {
+        sortDirection = sortDirection === "ascending" ? "descending" : "ascending";
+    } else {
+        sortColumn = column;
+        sortDirection = "ascending";
+    }
+    renderTable(currentRecords);
 }
 
 function renderChart(records, country) {
     chart?.destroy();
+    chartRecords = records;
+    chartCountry = country;
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
+    const mutedColor = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim();
+    const gridColor = getComputedStyle(document.documentElement).getPropertyValue("--grid").trim();
     chart = new Chart(elements.chartCanvas, {
         type: "line",
         data: {
@@ -102,15 +153,22 @@ function renderChart(records, country) {
         },
         options: {
             responsive: true,
+            color: mutedColor,
             plugins: {
-                title: { display: true, text: `Evolución de ${records[0].indicador} de ${country}` },
+                title: { display: true, text: `Evolución de ${records[0].indicador} de ${country}`, color: textColor },
             },
             scales: {
-                x: { title: { display: true, text: "Año" } },
+                x: {
+                    title: { display: true, text: "Año", color: mutedColor },
+                    ticks: { color: mutedColor },
+                    grid: { color: gridColor },
+                },
                 y: {
                     beginAtZero: false,
-                    title: { display: true, text: records[0].indicador },
+                    title: { display: true, text: records[0].indicador, color: mutedColor },
+                    grid: { color: gridColor },
                     ticks: {
+                        color: mutedColor,
                         callback: (value) => new Intl.NumberFormat("es-CR", {
                             notation: "compact", maximumFractionDigits: 1,
                         }).format(value),
@@ -144,7 +202,7 @@ async function consultData() {
     elements.submit.disabled = true;
     setMessage("Consultando datos…", "loading");
     try {
-        const records = await fetchJson(`${API_URL}${dataEndpoint}?${params}`);
+        const records = await fetchJson(`${API_URL}${endpoints.data}?${params}`);
         clearResults();
         if (!records.length) {
             setMessage("No se encontraron datos para el país y el período seleccionados.");
@@ -164,6 +222,9 @@ async function consultData() {
 
 elements.country.addEventListener("focus", filterCountries);
 elements.country.addEventListener("input", filterCountries);
+document.querySelectorAll(".ordenar-columna").forEach((button) => {
+    button.addEventListener("click", () => sortTable(button.dataset.sort));
+});
 elements.form.addEventListener("submit", (event) => {
     event.preventDefault();
     consultData();
@@ -173,6 +234,32 @@ document.addEventListener("click", (event) => {
 });
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") elements.suggestions.replaceChildren();
+});
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const isNight = theme === "dark";
+    elements.themeToggle.setAttribute("aria-pressed", String(isNight));
+    const action = isNight ? "Activar modo día" : "Activar modo noche";
+    elements.themeToggle.setAttribute("aria-label", action);
+    elements.themeToggle.title = action;
+    if (chartRecords.length) renderChart(chartRecords, chartCountry);
+}
+
+let savedTheme = "light";
+try {
+    savedTheme = localStorage.getItem("tema-interfaz") === "dark" ? "dark" : "light";
+} catch {
+    // El tema sigue funcionando aunque el navegador bloquee el almacenamiento local.
+}
+applyTheme(savedTheme);
+elements.themeToggle.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+    try {
+        localStorage.setItem("tema-interfaz", nextTheme);
+    } catch {
+        // La selección se mantiene activa en la página actual.
+    }
 });
 
 loadCountries();
