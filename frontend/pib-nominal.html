@@ -1,66 +1,75 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Consulte la evolución del PIB nominal en dólares estadounidenses por país y año.">
-    <title>PIB nominal | Datos económicos</title>
+    <meta name="description" content="Explore nominal GDP in current US dollars across countries." data-i18n-content="nominal.description">
+    <title data-i18n="nominal.title">Nominal GDP in the 21st century</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body data-dataset="pib-nominal">
+    <label class="language-control">
+        <span class="language-symbol" aria-hidden="true">文</span>
+        <span class="language-label" data-i18n="language.label">Language</span>
+        <select id="languageSelect" data-i18n-aria-label="language.change">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+        </select>
+    </label>
     <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activar modo noche" aria-pressed="false" title="Activar modo noche">
         <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
         <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"></path></svg>
     </button>
     <main class="contenedor">
         <header class="encabezado">
-            <h1>PIB nominal</h1>
-            <p class="descripcion">Consulte la evolución del PIB nominal en dólares estadounidenses a precios actuales.</p>
-            <nav class="navegacion-secciones" aria-label="Otras secciones">
-                <a class="boton-navegacion" href="index.html">PIB per cápita</a>
-                <a class="boton-navegacion" href="homicidios.html">Homicidios por cada 100.000 habitantes</a>
+            <h1 data-i18n="nominal.title">Nominal GDP in the 21st century</h1>
+            <p class="descripcion" data-i18n="nominal.description">Explore nominal GDP in current US dollars across countries.</p>
+            <nav class="navegacion-secciones" aria-label="Other sections" data-i18n-aria-label="nav.otherSections">
+                <a class="boton-navegacion" href="index.html" data-i18n="nav.pib">GDP per capita</a>
+                <a class="boton-navegacion" href="homicidios.html" data-i18n="nav.homicides">Homicides per 100,000 people</a>
+                <a class="boton-navegacion" href="comparar.html" data-i18n="nav.compare">Compare countries</a>
             </nav>
         </header>
 
         <section class="panel" aria-labelledby="titulo-consulta">
-            <h2 id="titulo-consulta">Consultar datos</h2>
+            <h2 id="titulo-consulta" data-i18n="form.queryTitle">Query data</h2>
             <form id="formularioConsulta" class="controles">
                 <div class="campo campo-pais">
-                    <label for="pais">País</label>
+                    <label for="pais" data-i18n="form.country">Country</label>
                     <div class="buscador-pais">
                         <input type="text" id="pais" placeholder="Seleccionar país" autocomplete="off"
-                            aria-autocomplete="list" aria-controls="sugerenciasPais">
-                        <div id="sugerenciasPais" role="listbox" aria-label="Países disponibles"></div>
+                            aria-autocomplete="list" aria-controls="sugerenciasPais" data-i18n-placeholder="form.selectCountry">
+                        <div id="sugerenciasPais" role="listbox" aria-label="Available countries" data-i18n-aria-label="form.availableCountries"></div>
                     </div>
                 </div>
                 <div class="campo">
-                    <label for="añoInicio">Año inicial</label>
+                    <label for="añoInicio" data-i18n="form.yearStart">Start year</label>
                     <input type="number" id="añoInicio" value="2000" min="2000" max="2025" required>
                 </div>
                 <div class="campo">
-                    <label for="añoFin">Año final</label>
+                    <label for="añoFin" data-i18n="form.yearEnd">End year</label>
                     <input type="number" id="añoFin" value="2025" min="2000" max="2025" required>
                 </div>
                 <div class="campo boton-campo">
-                    <button id="consultar" type="submit">Consultar</button>
+                    <button id="consultar" type="submit" data-i18n="form.consult">Search</button>
                 </div>
             </form>
         </section>
 
-        <section class="resultados" aria-label="Resultados de la consulta">
+        <section class="resultados" aria-label="Query results" data-i18n-aria-label="form.result">
             <p id="resultado" role="status" aria-live="polite"></p>
             <div class="grafico-contenedor">
-                <canvas id="grafico" role="img" aria-label="Gráfico de PIB nominal en dólares estadounidenses"></canvas>
+                <canvas id="grafico" role="img" aria-label="Nominal GDP chart in US dollars" data-i18n-aria-label="chart.nominal"></canvas>
             </div>
             <div class="tabla-contenedor">
                 <table id="tablaDatos">
-                    <caption class="visualmente-oculto">PIB nominal en dólares estadounidenses a precios actuales</caption>
+                    <caption class="visualmente-oculto" data-i18n="table.nominalCaption">Nominal GDP in current US dollars</caption>
                     <thead>
                         <tr>
-                            <th scope="col">País</th>
-                            <th scope="col" data-sort-column="año" aria-sort="none"><button class="ordenar-columna" type="button" data-sort="año" aria-label="Ordenar por año">Año <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
-                            <th scope="col">Indicador</th>
-                            <th scope="col" data-sort-column="valor" aria-sort="none"><button class="ordenar-columna" type="button" data-sort="valor" aria-label="Ordenar por valor">Valor <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                            <th scope="col" data-i18n="table.country">Country</th>
+                            <th scope="col" data-sort-column="año" aria-sort="none"><button class="ordenar-columna" type="button" data-sort="año" data-i18n-aria-label="sort.year" aria-label="Sort by year"><span data-i18n="table.year">Year</span> <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                            <th scope="col" data-i18n="table.indicator">Indicator</th>
+                            <th scope="col" data-sort-column="valor" aria-sort="none"><button class="ordenar-columna" type="button" data-sort="valor" data-i18n-aria-label="sort.value" aria-label="Sort by value"><span data-i18n="table.value">Value</span> <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
                         </tr>
                     </thead>
                     <tbody id="cuerpoTabla"></tbody>
@@ -69,6 +78,7 @@
         </section>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="i18n.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Compare GDP per capita, nominal GDP, or homicide rates between two countries." data-i18n-content="compare.description">
+    <title>Comparar países en el siglo XXI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <label class="language-control">
+        <span class="language-symbol" aria-hidden="true">文</span>
+        <span class="language-label" data-i18n="language.label">Language</span>
+        <select id="languageSelect" data-i18n-aria-label="language.change">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+        </select>
+    </label>
+    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Activar modo noche" aria-pressed="false" title="Activar modo noche">
+        <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+        <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"></path></svg>
+    </button>
+    <main class="contenedor">
+        <header class="encabezado">
+            <h1 data-i18n="compare.title">Compare countries in the 21st century</h1>
+            <p class="descripcion" data-i18n="compare.description">Choose an indicator, two countries, and a time period to compare their values.</p>
+            <nav class="navegacion-secciones" aria-label="Other sections" data-i18n-aria-label="nav.otherSections">
+                <a class="boton-navegacion" href="index.html" data-i18n="nav.pib">GDP per capita</a>
+                <a class="boton-navegacion" href="pib-nominal.html" data-i18n="nav.nominal">Nominal GDP</a>
+                <a class="boton-navegacion" href="homicidios.html" data-i18n="nav.homicidesShort">Homicides</a>
+            </nav>
+        </header>
+
+        <section class="panel" aria-labelledby="titulo-comparacion">
+            <h2 id="titulo-comparacion" data-i18n="compare.setup">Set up comparison</h2>
+            <form id="formularioComparacion" class="controles controles-comparacion">
+                <div class="fila-comparacion fila-comparacion-paises">
+                    <div class="campo campo-comparacion-pais">
+                        <label for="paisUno" data-i18n="compare.firstCountry">First country</label>
+                        <div class="buscador-pais">
+                            <input type="text" id="paisUno" placeholder="Select a country" autocomplete="off" data-i18n-placeholder="form.selectCountry"
+                                aria-autocomplete="list" aria-controls="sugerenciasPaisUno">
+                            <div id="sugerenciasPaisUno" class="sugerencias-pais" role="listbox" aria-label="Countries for the first selection" data-i18n-aria-label="compare.firstCountryList"></div>
+                        </div>
+                    </div>
+                    <div class="campo campo-comparacion-pais">
+                        <label for="paisDos" data-i18n="compare.secondCountry">Compare with</label>
+                        <div class="buscador-pais">
+                            <input type="text" id="paisDos" placeholder="Select a country" autocomplete="off" data-i18n-placeholder="form.selectCountry"
+                                aria-autocomplete="list" aria-controls="sugerenciasPaisDos">
+                            <div id="sugerenciasPaisDos" class="sugerencias-pais" role="listbox" aria-label="Countries for the second selection" data-i18n-aria-label="compare.secondCountryList"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="fila-comparacion fila-comparacion-filtros">
+                    <div class="campo campo-indicador">
+                        <label for="indicador" data-i18n="compare.indicator">Indicator</label>
+                        <select id="indicador" required>
+                            <option value="pib-nominal" data-i18n="nav.nominal">Nominal GDP</option>
+                            <option value="pib" data-i18n="nav.pib">GDP per capita</option>
+                            <option value="homicidios" data-i18n="nav.homicides">Homicides per 100,000 people</option>
+                        </select>
+                    </div>
+                    <div class="campo campo-año">
+                        <label for="añoInicio" data-i18n="form.yearStart">Start year</label>
+                        <input type="number" id="añoInicio" value="2000" min="2000" max="2025" required>
+                    </div>
+                    <div class="campo campo-año">
+                        <label for="añoFin" data-i18n="form.yearEnd">End year</label>
+                        <input type="number" id="añoFin" value="2025" min="2000" max="2025" required>
+                    </div>
+                    <div class="campo boton-campo">
+                        <button id="comparar" type="submit" data-i18n="form.compare">Compare</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <section class="resultados" aria-label="Comparison results" data-i18n-aria-label="compare.results">
+            <p id="resultadoComparacion" role="status" aria-live="polite"></p>
+            <div class="grafico-contenedor">
+                <canvas id="graficoComparacion" role="img" aria-label="Chart comparing two countries" data-i18n-aria-label="compare.graph"></canvas>
+            </div>
+            <div class="comparacion-tablas">
+                <div class="tabla-contenedor">
+                    <table>
+                        <caption class="visualmente-oculto" data-i18n="compare.firstTable">First country values</caption>
+                        <thead>
+                            <tr><th id="encabezadoPaisUno" colspan="2" data-i18n="compare.firstCountry">First country</th></tr>
+                            <tr>
+                                <th scope="col" data-table="one" data-sort-column="año" aria-sort="none"><button class="ordenar-columna" type="button" data-table="one" data-sort="año" aria-label="Ordenar por año">Año <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                                <th scope="col" data-table="one" data-sort-column="valor" aria-sort="none"><button class="ordenar-columna" type="button" data-table="one" data-sort="valor" aria-label="Ordenar por valor">Valor <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="datosPaisUno"></tbody>
+                    </table>
+                </div>
+                <div class="tabla-contenedor">
+                    <table>
+                        <caption class="visualmente-oculto" data-i18n="compare.secondTable">Second country values</caption>
+                        <thead>
+                            <tr><th id="encabezadoPaisDos" colspan="2" data-i18n="compare.secondTableHeading">Second country</th></tr>
+                            <tr>
+                                <th scope="col" data-table="two" data-sort-column="año" aria-sort="none"><button class="ordenar-columna" type="button" data-table="two" data-sort="año" aria-label="Ordenar por año">Año <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                                <th scope="col" data-table="two" data-sort-column="valor" aria-sort="none"><button class="ordenar-columna" type="button" data-table="two" data-sort="valor" aria-label="Ordenar por valor">Valor <span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="datosPaisDos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="i18n.js"></script>
+    <script src="comparar.js"></script>
+</body>
+</html>

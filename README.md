@@ -15,7 +15,7 @@ La API queda disponible en `http://127.0.0.1:8000`; su documentación interactiv
 
 ## Interfaz
 
-Abra `frontend/index.html` desde un servidor web estático para consultar el PIB per cápita, `frontend/pib-nominal.html` para el PIB nominal, o `frontend/homicidios.html` para consultar la tasa de homicidios. Las tres páginas enlazan entre sí y usan la API publicada configurada en `frontend/app.js` y Chart.js desde jsDelivr.
+Abra `frontend/index.html` desde un servidor web estático para consultar el PIB per cápita, `frontend/pib-nominal.html` para el PIB nominal, `frontend/homicidios.html` para consultar la tasa de homicidios, o `frontend/comparar.html` para comparar dos países en cualquiera de esos indicadores. Las páginas enlazan entre sí, abren en inglés por defecto y permiten cambiar a español desde el selector superior izquierdo. Usan la API publicada configurada en `frontend/app.js` y Chart.js desde jsDelivr.
 
 ## Datos
 

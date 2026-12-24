@@ -58,9 +58,16 @@ h1 { margin: 0 0 8px; line-height: 1.2; }
 .panel h2 { margin: 0 0 20px; font-size: 1.25rem; }
 .controles { display: flex; align-items: end; flex-wrap: wrap; gap: 18px; }
 .campo { display: flex; min-width: 150px; flex-direction: column; gap: 6px; }
+.campo-indicador { min-width: 230px; flex: 1.2; }
+.campo-comparacion-pais { min-width: 190px; flex: 1; }
+.campo-año { min-width: 130px; }
+.controles-comparacion { align-items: stretch; flex-direction: column; }
+.fila-comparacion { display: flex; align-items: end; flex-wrap: wrap; gap: 18px; }
+.fila-comparacion-paises .campo { flex: 1; }
+.fila-comparacion-filtros .boton-campo { align-self: end; }
 .campo-pais { min-width: 240px; flex: 1; }
 label { font-weight: 700; }
-input {
+input, select {
     width: 100%;
     min-height: 42px;
     padding: 8px 10px;
@@ -71,8 +78,9 @@ input {
     font: inherit;
 }
 input:focus-visible, button:focus-visible { outline: 3px solid #8dbcf1; outline-offset: 2px; }
+select:focus-visible { outline: 3px solid #8dbcf1; outline-offset: 2px; }
 
-button#consultar {
+button#consultar, button#comparar {
     min-height: 42px;
     padding: 8px 24px;
     border: 0;
@@ -83,8 +91,8 @@ button#consultar {
     font: inherit;
     font-weight: 700;
 }
-button#consultar:hover { background: var(--primary-hover); }
-button#consultar:disabled { cursor: wait; opacity: .65; }
+button#consultar:hover, button#comparar:hover { background: var(--primary-hover); }
+button#consultar:disabled, button#comparar:disabled { cursor: wait; opacity: .65; }
 .boton-navegacion {
     display: inline-block;
     margin-top: 18px;
@@ -100,8 +108,8 @@ button#consultar:disabled { cursor: wait; opacity: .65; }
 .navegacion-secciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; }
 
 .buscador-pais { position: relative; width: 100%; }
-#sugerenciasPais:empty { display: none; }
-#sugerenciasPais {
+#sugerenciasPais:empty, .sugerencias-pais:empty { display: none; }
+#sugerenciasPais, .sugerencias-pais {
     position: absolute;
     z-index: 2;
     top: 100%;
@@ -114,7 +122,7 @@ button#consultar:disabled { cursor: wait; opacity: .65; }
     background: var(--surface);
     box-shadow: var(--shadow);
 }
-#sugerenciasPais button {
+#sugerenciasPais button, .sugerencias-pais button {
     display: block;
     width: 100%;
     padding: 9px 11px;
@@ -124,14 +132,17 @@ button#consultar:disabled { cursor: wait; opacity: .65; }
     cursor: pointer;
     text-align: left;
 }
-#sugerenciasPais button:hover, #sugerenciasPais button:focus-visible { background: var(--hover); }
+#sugerenciasPais button:hover, #sugerenciasPais button:focus-visible,
+.sugerencias-pais button:hover, .sugerencias-pais button:focus-visible { background: var(--hover); }
 
 .resultados { margin-top: 28px; }
-#resultado { min-height: 1.5em; margin: 0 0 16px; font-weight: 700; }
-#resultado[data-state="error"] { color: #a52c2c; }
-#resultado[data-state="success"] { color: #226b43; }
-html[data-theme="dark"] #resultado[data-state="error"] { color: #ff9696; }
-html[data-theme="dark"] #resultado[data-state="success"] { color: #8bd7a7; }
+#resultado, #resultadoComparacion { min-height: 1.5em; margin: 0 0 16px; font-weight: 700; }
+#resultado[data-state="error"], #resultadoComparacion[data-state="error"] { color: #a52c2c; }
+#resultado[data-state="success"], #resultadoComparacion[data-state="success"] { color: #226b43; }
+html[data-theme="dark"] #resultado[data-state="error"],
+html[data-theme="dark"] #resultadoComparacion[data-state="error"] { color: #ff9696; }
+html[data-theme="dark"] #resultado[data-state="success"],
+html[data-theme="dark"] #resultadoComparacion[data-state="success"] { color: #8bd7a7; }
 .grafico-contenedor { min-height: 260px; margin-bottom: 24px; padding: 20px; }
 .tabla-contenedor { overflow-x: auto; }
 #tablaDatos { width: 100%; border-collapse: collapse; }
@@ -170,12 +181,51 @@ html[data-theme="dark"] #resultado[data-state="success"] { color: #8bd7a7; }
     box-shadow: var(--shadow);
     transition: opacity 140ms ease, transform 140ms ease, background-color 180ms ease;
 }
+.language-control {
+    position: fixed;
+    z-index: 5;
+    top: 14px;
+    left: 16px;
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 7px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    font-size: .85rem;
+}
+.language-symbol { color: var(--muted); font-size: 1rem; }
+.language-label { color: var(--muted); }
+.language-control select {
+    width: auto;
+    min-height: 0;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+.language-control select option { background: #fff; color: #111; }
+.language-control select:focus-visible { outline-offset: 3px; }
 .theme-toggle:hover { opacity: 1; transform: scale(1.04); }
 .theme-toggle:focus-visible { opacity: 1; outline: 3px solid #8dbcf1; outline-offset: 2px; }
 .theme-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .theme-toggle .icono-luna { display: none; }
 html[data-theme="dark"] .theme-toggle .icono-sol { display: none; }
 html[data-theme="dark"] .theme-toggle .icono-luna { display: block; }
+.comparacion-tablas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.comparacion-tablas table { width: 100%; border-collapse: collapse; }
+.comparacion-tablas th, .comparacion-tablas td { border-bottom: 1px solid var(--grid); }
+.comparacion-tablas th + th, .comparacion-tablas td + td { border-left: 1px solid var(--border); }
+.comparacion-tablas thead tr:first-child th { background: var(--surface-muted); text-align: center; }
+.comparacion-tablas th, .comparacion-tablas td { padding: 10px 12px; text-align: center; }
+.comparacion-tablas tbody tr:hover { background: var(--hover); }
 .visualmente-oculto {
     position: absolute;
     width: 1px;
@@ -188,12 +238,16 @@ html[data-theme="dark"] .theme-toggle .icono-luna { display: block; }
 
 @media (max-width: 700px) {
     .contenedor { width: min(94%, 1200px); margin: 24px auto; }
+    .encabezado { padding-top: 38px; }
     .panel { padding: 18px; }
     .controles { align-items: stretch; flex-direction: column; gap: 14px; }
-    .campo, .campo-pais { width: 100%; min-width: 0; }
-    button#consultar { width: 100%; }
+    .campo, .campo-pais, .campo-indicador, .campo-comparacion-pais { width: 100%; min-width: 0; }
+    .fila-comparacion { align-items: stretch; flex-direction: column; gap: 14px; }
+    .fila-comparacion .campo, .campo-año { width: 100%; min-width: 0; }
+    button#consultar, button#comparar { width: 100%; }
     .grafico-contenedor { min-height: 220px; padding: 12px; }
     #tablaDatos { min-width: 570px; }
+    .comparacion-tablas { grid-template-columns: 1fr; gap: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
