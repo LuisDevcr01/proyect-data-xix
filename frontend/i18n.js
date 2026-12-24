@@ -266,7 +266,7 @@
 
     let currentLanguage = "en";
     try {
-        currentLanguage = sessionStorage.getItem("idioma-interfaz") === "es" ? "es" : "en";
+        currentLanguage = localStorage.getItem("idioma-interfaz") === "es" ? "es" : "en";
     } catch {
         currentLanguage = "en";
     }
@@ -312,7 +312,7 @@
         selector.addEventListener("change", () => {
             currentLanguage = selector.value === "es" ? "es" : "en";
             try {
-                sessionStorage.setItem("idioma-interfaz", currentLanguage);
+                localStorage.setItem("idioma-interfaz", currentLanguage);
             } catch {
                 // El idioma se aplica a la página actual aunque el almacenamiento esté bloqueado.
             }
